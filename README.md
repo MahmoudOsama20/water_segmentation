@@ -112,7 +112,7 @@ A pretrained EfficientNet-B3 encoder with an ASPP decoder, fine-tuned on the 15-
 - U-Net is **faster and lighter** making it the better choice for deployment
 ---
  
-## 🔬 v2 (in progress)
+## 🔬 v2
 
 [`v2/`](v2/README.md) re-checks the data and the evaluation, then trains a Landsat-pretrained model. Checks on all 306 tiles found:
 
@@ -120,7 +120,7 @@ A pretrained EfficientNet-B3 encoder with an ASPP decoder, fine-tuned on the 15-
 - **QA band:** bit 5 is the HLS Fmask *water* flag (HLS v2.0 User Guide, Table 9) and matches the labels at 0.65 IoU on its own. v1's preprocessing merges bits 3–5 into one "bad pixel" channel, so that channel mostly carries the water flag.
 - **Single split:** a per-pixel gradient-boosting baseline scores 0.721 IoU under grouped cross-validation but 0.764 on the 31 test tiles above, so the results table above cannot be compared directly with cross-validated scores.
 
-The v2 model is a U-Net with a ResNet-18 encoder pretrained on Landsat 8/9 surface reflectance (SSL4EO-L), scSE attention, BCE + Lovász loss and 8-view test-time augmentation, exported as one ONNX model (FP32 and INT8) for CPU serving. Its cross-validated results, next to v1's recipe trained on the same folds, come from the Kaggle notebook in [`v2/notebooks/`](v2/notebooks/aquavision_v2_kaggle.ipynb).
+The v2 model is a U-Net with a ResNet-18 encoder pretrained on Landsat 8/9 surface reflectance (SSL4EO-L), scSE attention, BCE + Lovász loss and 8-view test-time augmentation, exported as one ONNX model (FP32 and INT8) for CPU serving. On the same overlap-aware 5 folds it reaches **0.749 IoU against 0.709 for v1's recipe** (+0.040, with half the fold-to-fold spread); without the Landsat pretraining it drops to 0.659. Full results: [`v2/README.md`](v2/README.md); training notebook: [`v2/notebooks/`](v2/notebooks/aquavision_v2_kaggle.ipynb).
 
 ---
 

@@ -7,3 +7,7 @@ __pycache__/
 # Test cache and prediction outputs
 .pytest_cache/
 predictions/
+
+# Downloaded Kaggle outputs
+v2_results/
+v2_results.zip

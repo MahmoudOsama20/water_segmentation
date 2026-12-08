@@ -2,7 +2,7 @@
 
 v2 rebuilds how this project is evaluated and trained, using recent research. The data checks and the
 classical baseline below were measured on the full 306-tile dataset with the CPU scripts in this folder.
-The deep-learning comparison (v1 recipe vs v2 recipe on the same folds) runs in the Kaggle notebook.
+The deep-learning comparison (v1 recipe vs v2 recipe on the same folds) ran in the Kaggle notebook on a T4 GPU.
 
 ## What the data checks found
 
@@ -27,8 +27,26 @@ Every tile is scored by a model that never saw any of its pixels; thresholds com
 | Gradient boosting, v2 channels + historical maps | 0.721 | 0.862 | 0.815 | 0.622 | 0.720 ± 0.027 |
 | Gradient boosting, v2 channels | 0.710 | 0.853 | 0.809 | 0.576 | 0.709 ± 0.029 |
 | Gradient boosting, v2 channels without the Fmask water bit | 0.712 | 0.857 | 0.808 | 0.572 | 0.711 ± 0.028 |
-| v1 recipe (U-Net, PyTorch port) | run the notebook | | | | |
-| v2 recipe (SSL4EO-L U-Net) | run the notebook | | | | |
+| v1 recipe (U-Net from scratch, PyTorch port, 7.8 M params) | 0.709 | 0.824 | 0.835 | 0.601 | 0.707 ± 0.042 |
+| v1 recipe, random folds (leak check) | 0.714 | 0.831 | 0.835 | 0.603 | 0.714 ± 0.043 |
+| v2 without Landsat pretraining | 0.659 | 0.785 | 0.804 | 0.553 | 0.661 ± 0.038 |
+| v2 + historical maps | 0.740 | 0.823 | 0.880 | 0.620 | 0.746 ± 0.028 |
+| **v2 (SSL4EO-L U-Net, 14.5 M params)** | **0.749** | **0.845** | **0.869** | **0.606** | **0.754 ± 0.023** |
+
+Deep-learning rows: out-of-fold predictions with 8-view TTA, thresholds from each fold's inner validation split
+(`results/cv_results.csv`). What they show:
+
+- **v2 beats v1's recipe by +0.040 IoU on the same folds**, with higher precision and recall and half the
+  fold-to-fold spread.
+- **The Landsat pretraining is what makes it work:** the same network from scratch drops to 0.659.
+- **TTA adds about +0.016 IoU** for v2 (0.753 vs 0.736 at threshold 0.5).
+- **The historical maps do not help the U-Net** (0.740), so the final model leaves them out.
+- **Overlap leakage flatters v1's recipe only slightly** (0.714 random vs 0.709 grouped).
+
+The final model (v2, trained on all 306 tiles for 66 epochs, threshold 0.5) is in `../models/v2/`:
+58 MB in FP32 and 15 MB in INT8. On the 5 sample tiles, INT8 masks agree with FP32 at 0.992 IoU, and with
+8-view TTA one tile takes about 270 ms (FP32) or 90 ms (INT8) on a cloud CPU (a single rough measurement). The sample tiles were part of
+the final model's training data, so those runs check the export, not accuracy.
 
 Source: `results/gbdt_cv.json`. Three things these numbers show:
 

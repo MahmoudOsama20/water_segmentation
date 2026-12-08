@@ -1,0 +1,22 @@
+{
+ "features": {
+  "preset": "v2",
+  "spectral": "ssl4eo",
+  "ssl4eo_max_reflectance": 0.3,
+  "indices": true,
+  "qa_flags": true,
+  "fmask_water": true,
+  "dem": true,
+  "priors": false
+ },
+ "stats": {
+  "dem_fill": 119.0
+ },
+ "threshold": 0.5,
+ "tta": true,
+ "input_name": "features",
+ "output": "logits",
+ "config": "v2",
+ "cv_iou": 0.7494,
+ "epochs": 66
+}
