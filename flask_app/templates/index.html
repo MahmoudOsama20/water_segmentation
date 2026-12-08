@@ -28,6 +28,10 @@
           <span class="dot" id="dot-flask"></span>
           <span>App</span>
         </div>
+        <div class="status-pill" id="pill-v2">
+          <span class="dot" id="dot-v2"></span>
+          <span>v2</span>
+        </div>
         <div class="status-pill" id="pill-unet">
           <span class="dot" id="dot-unet"></span>
           <span>U-Net</span>
@@ -50,8 +54,8 @@
         <span class="hero-accent">with Precision</span>
       </h1>
       <p class="hero-sub">
-        Upload a 12-band GeoTIFF patch and let two deep learning models —
-        U-Net and DeepLabV3+ — segment water bodies and ensemble their predictions.
+        Upload a 12-band GeoTIFF patch. AquaVision v2, a U-Net pretrained on Landsat imagery,
+        segments the water; the v1 models (U-Net, DeepLabV3+ and their ensemble) appear too when their services run.
       </p>
     </section>
 
@@ -107,7 +111,7 @@
       </button>
       <div class="spinner-wrap" id="spinner">
         <div class="spinner-ring"></div>
-        <span>Running inference on both models…</span>
+        <span>Running inference…</span>
       </div>
     </div>
 
@@ -127,7 +131,33 @@
         <span class="divider-line"></span>
       </div>
 
-      <!-- Mask cards -->
+      <div class="models-note" id="modelsNote"></div>
+
+      <!-- v2 card -->
+      <div class="v2-wrap" id="v2Wrap">
+        <div class="mask-card v2-card" id="card-v2">
+          <div class="v2-crown">✦ AquaVision v2 · Landsat-pretrained U-Net · cross-validated IoU 0.749</div>
+          <div class="mask-card-header">
+            <span class="model-tag v2-tag">v2</span>
+            <span class="model-pct" id="v2-pct"></span>
+          </div>
+          <div class="mask-img-wrap">
+            <img id="v2-img" src="" alt="v2 segmentation mask">
+            <div class="mask-overlay">
+              <span class="mask-overlay-text">v2 Prediction</span>
+            </div>
+          </div>
+          <div class="mask-card-footer">
+            <div class="water-bar-wrap">
+              <div class="water-bar" id="v2-bar"></div>
+            </div>
+            <span class="water-label">water coverage</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- v1 mask cards -->
+      <div class="v1-label" id="v1Label">v1 models</div>
       <div class="masks-grid">
 
         <div class="mask-card" id="card-unet">
@@ -150,7 +180,7 @@
         </div>
 
         <div class="mask-card ensemble-card" id="card-ensemble">
-          <div class="ensemble-crown">✦ Best Prediction</div>
+          <div class="ensemble-crown">✦ v1 Ensemble</div>
           <div class="mask-card-header">
             <span class="model-tag ensemble-tag">Ensemble</span>
             <span class="model-pct" id="ensemble-pct"></span>

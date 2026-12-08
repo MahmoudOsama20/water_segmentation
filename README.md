@@ -204,7 +204,7 @@ models/
 The easiest way to run everything with one command:
  
 ```bash
-# Start all 3 services
+# Start all 4 services (v2, U-Net, DeepLab, Flask)
 docker compose up
  
 # Or run in background
@@ -274,7 +274,28 @@ flask_env\Scripts\activate
 python app.py
 # Open http://localhost:5000
 ```
- 
+
+### Option 3 — v2 only (CPU, no TensorFlow or PyTorch)
+
+The app works with whichever model services are running, so v2 alone needs two terminals:
+
+```bash
+python -m venv v2_env
+v2_env\Scripts\activate
+pip install -r v2_service/requirements.txt -r flask_app/requirements.txt
+
+# Terminal 1 (from the repo root)
+python v2_service/v2_service.py
+# Wait for: AquaVision v2 ready ✓
+
+# Terminal 2 (same environment)
+cd flask_app
+python app.py
+# Open http://localhost:5000
+```
+
+Set `V2_MODEL_FILE=aquavision_v2_int8.onnx` for the faster INT8 model, or `V2_TTA=0` to skip test-time augmentation.
+
 ---
  
 ## 🖥️ Usage
@@ -510,6 +531,7 @@ git lfs pull
 docker build -t aquavision-unet ./unet_service
 docker build -t aquavision-deeplab ./deeplab_service
 docker build -t aquavision-flask ./flask_app
+docker build -t aquavision-v2 -f v2_service/Dockerfile .
  
 # 6. Run
 docker compose up -d

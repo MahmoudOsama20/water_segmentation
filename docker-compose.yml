@@ -37,6 +37,25 @@ services:
       retries: 3
       start_period: 60s
 
+  # ── AquaVision v2 Service (ONNX on CPU) ──────────────────────
+  v2-service:
+    image: aquavision-v2
+    build:
+      context: .
+      dockerfile: v2_service/Dockerfile
+    container_name: aquavision_v2
+    ports:
+      - "5003:5003"
+    volumes:
+      - ./models:/models:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
   # ── Flask App ────────────────────────────────────────────────
   flask-app:
     image: aquavision-flask
@@ -48,10 +67,14 @@ services:
       - DEEPLAB_URL=http://deeplab-service:5002/predict
       - UNET_HEALTH=http://unet-service:5001/health
       - DEEPLAB_HEALTH=http://deeplab-service:5002/health
+      - V2_URL=http://v2-service:5003/predict
+      - V2_HEALTH=http://v2-service:5003/health
     depends_on:
       unet-service:
         condition: service_healthy
       deeplab-service:
+        condition: service_healthy
+      v2-service:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:

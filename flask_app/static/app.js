@@ -7,10 +7,11 @@ async function checkHealth() {
     const data = await res.json();
 
     setDot('dot-flask',   'ok');
+    setDot('dot-v2',      data.v2      === 'ok' ? 'ok' : 'down');
     setDot('dot-unet',    data.unet    === 'ok' ? 'ok' : 'down');
     setDot('dot-deeplab', data.deeplab === 'ok' ? 'ok' : 'down');
   } catch {
-    ['dot-flask', 'dot-unet', 'dot-deeplab'].forEach(id => setDot(id, 'down'));
+    ['dot-flask', 'dot-v2', 'dot-unet', 'dot-deeplab'].forEach(id => setDot(id, 'down'));
   }
 }
 
@@ -84,7 +85,7 @@ async function runPrediction() {
   hideResults();
 
   // Reset water bars
-  ['unet-bar', 'deeplab-bar', 'ensemble-bar'].forEach(id => {
+  ['v2-bar', 'unet-bar', 'deeplab-bar', 'ensemble-bar'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.width = '0%';
   });
@@ -104,24 +105,31 @@ async function runPrediction() {
       return;
     }
 
-    // ── Show masks ──
-    document.getElementById('unet-img').src     = 'data:image/png;base64,' + data.unet_mask;
-    document.getElementById('deeplab-img').src  = 'data:image/png;base64,' + data.deeplab_mask;
-    document.getElementById('ensemble-img').src = 'data:image/png;base64,' + data.ensemble_mask;
+    // ── Show the cards of the models that answered ──
+    const LABELS = { v2: 'v2', unet: 'U-Net', deeplab: 'DeepLabV3+', ensemble: 'Ensemble' };
+    const shown  = data.models || [];
+    ['v2', 'unet', 'deeplab', 'ensemble'].forEach(name => {
+      const card = document.getElementById('card-' + name);
+      const has  = shown.includes(name);
+      if (card) card.style.display = has ? '' : 'none';
+      if (!has) return;
+      document.getElementById(name + '-img').src = 'data:image/png;base64,' + data[name + '_mask'];
+      const pct = data.water_pct[name];
+      document.getElementById(name + '-pct').textContent = pct + '%';
+      animateBar(name + '-bar', pct);
+    });
 
-    // ── Water percentages ──
-    const u = data.water_pct.unet;
-    const d = data.water_pct.deeplab;
-    const e = data.water_pct.ensemble;
+    document.getElementById('v2Wrap').style.display = shown.includes('v2') ? '' : 'none';
+    const grid    = document.querySelector('.masks-grid');
+    const v1Count = ['unet', 'deeplab', 'ensemble'].filter(n => shown.includes(n)).length;
+    grid.style.display = v1Count ? '' : 'none';
+    grid.classList.toggle('partial', v1Count > 0 && v1Count < 3);
+    document.getElementById('v1Label').style.display = v1Count ? '' : 'none';
 
-    document.getElementById('unet-pct').textContent     = u + '%';
-    document.getElementById('deeplab-pct').textContent  = d + '%';
-    document.getElementById('ensemble-pct').textContent = e + '%';
-
-    // ── Animate bars ──
-    animateBar('unet-bar',     u);
-    animateBar('deeplab-bar',  d);
-    animateBar('ensemble-bar', e);
+    const missing = Object.keys(data.unavailable || {}).map(n => LABELS[n] || n);
+    const note    = document.getElementById('modelsNote');
+    note.textContent   = missing.length ? 'Not running: ' + missing.join(', ') : '';
+    note.style.display = missing.length ? 'block' : 'none';
 
     // ── Show results ──
     document.getElementById('results').style.display = 'block';
@@ -156,6 +164,7 @@ function renderMetrics(metrics) {
   const bestIou = Math.max(...ious);
 
   const modelIcons = {
+    'v2 (Landsat U-Net)': '★',
     'U-Net'     : '◈',
     'DeepLabV3+': '◆',
     'Ensemble'  : '✦',

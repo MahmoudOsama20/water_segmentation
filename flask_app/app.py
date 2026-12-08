@@ -10,6 +10,8 @@ UNET_URL       = os.getenv('UNET_URL',       'http://localhost:5001/predict')
 DEEPLAB_URL    = os.getenv('DEEPLAB_URL',     'http://localhost:5002/predict')
 UNET_HEALTH    = os.getenv('UNET_HEALTH',    'http://localhost:5001/health')
 DEEPLAB_HEALTH = os.getenv('DEEPLAB_HEALTH', 'http://localhost:5002/health')
+V2_URL         = os.getenv('V2_URL',         'http://localhost:5003/predict')
+V2_HEALTH      = os.getenv('V2_HEALTH',      'http://localhost:5003/health')
 BEST_THRESHOLD = 0.5
 
 
@@ -150,63 +152,43 @@ def predict():
         X_raw = X_raw[np.newaxis, ...]
         payload = {'image': X_raw.tolist()}
 
-        # ── 2. Call both model services in parallel ──
+        # ── 2. Call every model service in parallel; use the ones that answer ──
+        services = {'v2': V2_URL, 'unet': UNET_URL, 'deeplab': DEEPLAB_URL}
+        probs, thresholds, service_errors = {}, {}, {}
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            fut_unet    = executor.submit(
-                requests.post, UNET_URL,    json=payload, timeout=60)
-            fut_deeplab = executor.submit(
-                requests.post, DEEPLAB_URL, json=payload, timeout=60)
-            unet_resp    = fut_unet.result()
-            deeplab_resp = fut_deeplab.result()
+            futures = {name: executor.submit(requests.post, url, json=payload, timeout=60)
+                       for name, url in services.items()}
+            for name, fut in futures.items():
+                try:
+                    resp = fut.result()
+                    body = resp.json()
+                    if resp.status_code != 200:
+                        raise RuntimeError(body.get('error', f'HTTP {resp.status_code}'))
+                    probs[name]      = np.array(body['probs'])                    # (1,128,128,1)
+                    thresholds[name] = float(body.get('threshold', BEST_THRESHOLD))
+                except Exception as err:
+                    service_errors[name] = str(err)
 
-        if unet_resp.status_code != 200:
-            return jsonify({'error': 'U-Net service error: ' +
-                           unet_resp.json().get('error', 'unknown')}), 500
+        if not probs:
+            return jsonify({'error': 'No model service is running. Start at least one of: '
+                                     'v2_service (port 5003), unet_service (5001), deeplab_service (5002).'}), 503
 
-        if deeplab_resp.status_code != 200:
-            return jsonify({'error': 'DeepLab service error: ' +
-                           deeplab_resp.json().get('error', 'unknown')}), 500
-
-        unet_probs    = np.array(unet_resp.json()['probs'])     # (1,128,128,1)
-        deeplab_probs = np.array(deeplab_resp.json()['probs'])  # (1,128,128,1)
-
-        # ── 3. Ensemble ──
-        ensemble_probs = (unet_probs + deeplab_probs) / 2
+        # ── 3. v1 ensemble, only when both v1 models answered ──
+        if 'unet' in probs and 'deeplab' in probs:
+            probs['ensemble']      = (probs['unet'] + probs['deeplab']) / 2
+            thresholds['ensemble'] = BEST_THRESHOLD
 
         # ── 4. Threshold → binary masks ──
-        # unet_mask     = (unet_probs[0,:,:,0]     > BEST_THRESHOLD).astype(np.uint8)
-        # deeplab_mask  = (deeplab_probs[0,:,:,0]  > BEST_THRESHOLD).astype(np.uint8)
-        # ensemble_mask = (ensemble_probs[0,:,:,0] > BEST_THRESHOLD).astype(np.uint8)
-        
-        unet_mask     = (unet_probs[0,:,:,0]     > BEST_THRESHOLD).astype(np.uint8)
-        deeplab_mask  = (deeplab_probs[0,:,:,0]  > BEST_THRESHOLD).astype(np.uint8)
-        ensemble_mask = (ensemble_probs[0,:,:,0] > BEST_THRESHOLD).astype(np.uint8)
+        masks = {name: (p[0, :, :, 0] > thresholds[name]).astype(np.uint8)
+                 for name, p in probs.items()}
 
-        # ── 5. Encode masks as base64 PNGs ──
-        # results = {
-        #     'unet_mask'    : mask_to_png_base64(unet_mask),
-        #     'deeplab_mask' : mask_to_png_base64(deeplab_mask),
-        #     'ensemble_mask': mask_to_png_base64(ensemble_mask),
-        #     'water_pct': {
-        #         'unet'    : round(float(unet_mask.mean())    * 100, 2),
-        #         'deeplab' : round(float(deeplab_mask.mean()) * 100, 2),
-        #         'ensemble': round(float(ensemble_mask.mean())* 100, 2),
-        #     }
-        # }
-
-        # Raw single patch for RGB visualization
+        # ── 5. Overlay each mask on the RGB composite ──
         X_single = X_raw[0]   # (128, 128, 12)
-
-        results = {
-            'unet_mask'    : mask_to_png_base64(X_single, unet_mask),
-            'deeplab_mask' : mask_to_png_base64(X_single, deeplab_mask),
-            'ensemble_mask': mask_to_png_base64(X_single, ensemble_mask),
-            'water_pct': {
-                'unet'    : round(float(unet_mask.mean())    * 100, 2),
-                'deeplab' : round(float(deeplab_mask.mean()) * 100, 2),
-                'ensemble': round(float(ensemble_mask.mean())* 100, 2),
-            }
-        }
+        results = {f'{name}_mask': mask_to_png_base64(X_single, m) for name, m in masks.items()}
+        results['water_pct'] = {name: round(float(m.mean()) * 100, 2) for name, m in masks.items()}
+        results['models']    = list(masks)
+        if service_errors:
+            results['unavailable'] = service_errors
 
         # ── 6. Ground truth mask (optional) ──
         if 'mask' in request.files:
@@ -242,11 +224,10 @@ def predict():
                     'error': f'Mask shape mismatch. Expected (128, 128), got {gt.shape}'
                 }), 400
 
-            results['metrics'] = {
-                'U-Net'     : compute_metrics(unet_mask,     gt),
-                'DeepLabV3+': compute_metrics(deeplab_mask,  gt),
-                'Ensemble'  : compute_metrics(ensemble_mask, gt),
-            }
+            labels = {'v2': 'v2 (Landsat U-Net)', 'unet': 'U-Net',
+                      'deeplab': 'DeepLabV3+', 'ensemble': 'Ensemble'}
+            results['metrics'] = {labels[n]: compute_metrics(masks[n], gt)
+                                  for n in labels if n in masks}
 
         return jsonify(results)
 
@@ -256,15 +237,16 @@ def predict():
 
 @app.route('/health', methods=['GET'])
 def health():
-    try:
-        unet_ok    = requests.get(UNET_HEALTH,    timeout=3).ok
-        deeplab_ok = requests.get(DEEPLAB_HEALTH, timeout=3).ok
-    except:
-        unet_ok = deeplab_ok = False
+    def is_up(url):
+        try:
+            return requests.get(url, timeout=3).ok
+        except Exception:
+            return False
     return jsonify({
         'flask_app': 'ok',
-        'unet'     : 'ok' if unet_ok    else 'down',
-        'deeplab'  : 'ok' if deeplab_ok else 'down',
+        'unet'     : 'ok' if is_up(UNET_HEALTH)    else 'down',
+        'deeplab'  : 'ok' if is_up(DEEPLAB_HEALTH) else 'down',
+        'v2'       : 'ok' if is_up(V2_HEALTH)      else 'down',
     })
 
 
