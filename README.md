@@ -14,7 +14,7 @@
 **A deep learning system for accurate water body segmentation from multispectral satellite imagery.**  
 Built with U-Net and DeepLabV3+, deployed as microservices using Flask and Docker Compose on AWS EC2.
  
-### 🌍 [Live Demo → https://aquavision.ddns.net](https://aquavision.ddns.net)
+### 🌍 Live demo: offline (AWS free trial ended) | [Run it locally](#-deployment)
  
 [Overview](#-overview) • [Dataset](#-dataset) • [Models](#-models) • [Results](#-results) • [Installation](#-installation) • [Deployment](#-deployment) • [Cloud](#-cloud-deployment)
  
@@ -64,13 +64,13 @@ The chart above shows the value distribution of each band across the dataset —
  
 ### Engineered Features
  
-Three additional water indices are computed during preprocessing and appended as extra channels:
+Three additional water indices are computed during preprocessing and appended as extra channels. U-Net uses NDWI and MNDWI (14 channels); DeepLabV3+ also uses AWEI (15 channels):
  
 | Index | Feature | Formula |
 |-------|---------|---------|
 | 12 | NDWI | (Green − NIR) / (Green + NIR) |
 | 13 | MNDWI | (Green − SWIR1) / (Green + SWIR1) |
-| 14 | AWEI | 4×(Green−SWIR1) − (0.25×NIR + 2.75×SWIR2) |
+| 14 | AWEI (DeepLabV3+ only) | 4×(Green−SWIR1) − (0.25×NIR + 2.75×SWIR2) |
  
 ---
  
@@ -90,7 +90,7 @@ A pretrained EfficientNet-B3 encoder with an ASPP decoder, fine-tuned on the 15-
 - **Backbone:** EfficientNet-B3 (ImageNet pretrained)
 - **Input:** (128, 128, 15)
 - **Loss:** Weighted BCE + Dice Loss
-- **Optimizer:** AdamW with CosineAnnealingLR
+- **Optimizer:** AdamW (weight decay 1e-4) with ReduceLROnPlateau on validation IoU, gradient clipping at 1.0
 ---
  
 ## 📊 Results
@@ -424,7 +424,7 @@ The Flask app reads these environment variables at runtime:
  
 ## ☁️ Cloud Deployment
  
-The app is deployed on **AWS EC2** with a free domain and HTTPS.
+The app was deployed on **AWS EC2** with a free domain and HTTPS. It is currently offline because the AWS free trial ended; the setup below documents how it was hosted, and the app still runs locally with Docker Compose.
  
 ### Infrastructure
  
