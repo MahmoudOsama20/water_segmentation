@@ -1,0 +1,68 @@
+{
+ "n_tiles": 306,
+ "v1_split": [
+  244,
+  31,
+  31
+ ],
+ "water_fraction": 0.2598,
+ "tiles_without_water": 45,
+ "overlap": {
+  "pairs": 203,
+  "groups": 161,
+  "tiles_overlapping_another": 215,
+  "v1_test_tiles_sharing_pixels_with_train_or_val": 17
+ },
+ "v1_test_split": {
+  "worldcover_water_class_alone": {
+   "iou": 0.423,
+   "precision": 0.9981,
+   "recall": 0.4234,
+   "f1": 0.5946,
+   "accuracy": 0.8825
+  },
+  "water_occurrence_over_0_alone": {
+   "iou": 0.5669,
+   "precision": 0.8681,
+   "recall": 0.6204,
+   "f1": 0.7236,
+   "accuracy": 0.9035
+  },
+  "ndwi_threshold_from_train_-0.2": {
+   "iou": 0.5866,
+   "precision": 0.9456,
+   "recall": 0.6071,
+   "f1": 0.7394,
+   "accuracy": 0.9129
+  },
+  "mndwi_threshold_from_train_-0.25": {
+   "iou": 0.6078,
+   "precision": 0.9298,
+   "recall": 0.637,
+   "f1": 0.756,
+   "accuracy": 0.9163
+  }
+ },
+ "qa_bits_vs_labels": {
+  "bit1_cloud": {
+   "share_of_pixels": 0.0016,
+   "iou_with_label": 0.0004
+  },
+  "bit2_adjacent": {
+   "share_of_pixels": 0.0058,
+   "iou_with_label": 0.0017
+  },
+  "bit3_shadow": {
+   "share_of_pixels": 0.0011,
+   "iou_with_label": 0.0001
+  },
+  "bit4_snow_ice": {
+   "share_of_pixels": 0.0162,
+   "iou_with_label": 0.0305
+  },
+  "bit5_water": {
+   "share_of_pixels": 0.1943,
+   "iou_with_label": 0.6503
+  }
+ }
+}

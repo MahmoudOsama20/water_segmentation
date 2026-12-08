@@ -112,6 +112,18 @@ A pretrained EfficientNet-B3 encoder with an ASPP decoder, fine-tuned on the 15-
 - U-Net is **faster and lighter** making it the better choice for deployment
 ---
  
+## 🔬 v2 (in progress)
+
+[`v2/`](v2/README.md) re-checks the data and the evaluation, then trains a Landsat-pretrained model. Checks on all 306 tiles found:
+
+- **Overlapping tiles:** 203 pairs of tiles share pixels, and 17 of the 31 test tiles above share pixels with training or validation tiles. v2 scores every model with 5-fold cross-validation over groups of overlapping tiles.
+- **QA band:** bit 5 is the HLS Fmask *water* flag (HLS v2.0 User Guide, Table 9) and matches the labels at 0.65 IoU on its own. v1's preprocessing merges bits 3–5 into one "bad pixel" channel, so that channel mostly carries the water flag.
+- **Single split:** a per-pixel gradient-boosting baseline scores 0.721 IoU under grouped cross-validation but 0.764 on the 31 test tiles above, so the results table above cannot be compared directly with cross-validated scores.
+
+The v2 model is a U-Net with a ResNet-18 encoder pretrained on Landsat 8/9 surface reflectance (SSL4EO-L), scSE attention, BCE + Lovász loss and 8-view test-time augmentation, exported as one ONNX model (FP32 and INT8) for CPU serving. Its cross-validated results, next to v1's recipe trained on the same folds, come from the Kaggle notebook in [`v2/notebooks/`](v2/notebooks/aquavision_v2_kaggle.ipynb).
+
+---
+
 ## 🏗️ Architecture
  
 ```
@@ -390,6 +402,8 @@ water_segmentation/
 ├── 🧪 Samples to test/                    # Ready-to-use test patches
 │   ├── satellite images/                  # .tif input patches
 │   └── labels/                            # .png ground truth masks
+│
+├── 🔬 v2/                                 # Data checks, grouped CV, SSL4EO-L U-Net, ONNX (see v2/README.md)
 │
 ├── The channel Distribution.jpeg          # Band distribution visualization
 ├── .gitignore

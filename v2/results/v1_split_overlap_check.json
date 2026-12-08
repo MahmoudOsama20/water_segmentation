@@ -1,0 +1,9 @@
+{
+ "what": "Gradient boosting trained on v1's exact train split (seed 42), scored on v1's 31 test tiles, split by whether each test tile shares pixels with a training or validation tile",
+ "threshold_from_validation": 0.45,
+ "iou_all_31_test_tiles": 0.7644,
+ "iou_17_overlapping_test_tiles": 0.808,
+ "iou_14_non_overlapping_test_tiles": 0.7095,
+ "water_fraction_overlapping": 0.2158,
+ "water_fraction_non_overlapping": 0.1886
+}

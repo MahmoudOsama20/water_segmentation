@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# Test cache and prediction outputs
+.pytest_cache/
+predictions/
