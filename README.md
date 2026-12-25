@@ -185,7 +185,7 @@ git lfs install
 git lfs pull
 ```
  
-Or download manually from [Kaggle Notebook](https://kaggle.com/your-notebook) and place them in the `models/` folder:
+Or download them manually from the [models folder](https://github.com/MahmoudOsama20/water_segmentation/tree/main/models) and place them in the `models/` folder:
  
 ```
 models/
